@@ -20,6 +20,8 @@ class MusicBox {
   private ctx: AudioContext | null = null
   private master: GainNode | null = null
   private timer = 0
+  private wanted = false
+  /** true only while sound is actually running */
   playing = false
 
   private ensureCtx() {
@@ -31,26 +33,49 @@ class MusicBox {
   }
 
   /**
-   * Try to start immediately on page load. Browsers only allow this if the site
-   * already has autoplay permission; otherwise resolves false and the caller
-   * should start on the first tap/click instead.
+   * Start the music. Must be called synchronously inside a click / touchend /
+   * keydown handler to be allowed on phones; on page load it only succeeds if
+   * the browser already grants autoplay. Resolves true once sound is really
+   * running, false if the browser blocked it (nothing is left half-started).
    */
-  async autoplay(): Promise<boolean> {
+  start(): Promise<boolean> {
+    if (this.playing) return Promise.resolve(true)
     const ctx = this.ensureCtx()
-    if (!ctx) return false
-    // resume() stays pending (never rejects) when autoplay is blocked, so cap the wait
-    await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 400))])
-    if (ctx.state !== 'running') return false
-    this.start()
-    return true
+    if (!ctx) return Promise.resolve(false)
+
+    // iPhone: let Web Audio play even when the ring/silent switch is on (iOS 17+)
+    try {
+      const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession
+      if (session) session.type = 'playback'
+    } catch {
+      /* not supported */
+    }
+
+    // iOS unlock: play a one-sample silent buffer inside the gesture
+    try {
+      const silent = ctx.createBufferSource()
+      silent.buffer = ctx.createBuffer(1, 1, 22050)
+      silent.connect(ctx.destination)
+      silent.start(0)
+    } catch {
+      /* ignore */
+    }
+
+    this.wanted = true
+    // resume() is called on every attempt (each gesture may be the one that unlocks audio);
+    // it stays pending (never rejects) when blocked, so cap the wait
+    const resumed = ctx.state === 'running' ? Promise.resolve(true) : ctx.resume().then(() => true, () => false)
+    const timeout = new Promise<boolean>((r) => setTimeout(() => r(false), 800))
+    return Promise.race([resumed, timeout]).then((ok) => {
+      if (this.playing) return true // another attempt already started it
+      if (!this.wanted || !ok || ctx.state !== 'running') return false
+      this.begin(ctx)
+      return true
+    })
   }
 
-  start() {
-    if (this.playing) return
-    const ctx = this.ensureCtx()
-    if (!ctx) return
-    void ctx.resume()
-
+  private begin(ctx: AudioContext) {
+    this.playing = true
     // fresh master chain each time so a stop() silences any already-scheduled notes
     const master = ctx.createGain()
     master.gain.setValueAtTime(0, ctx.currentTime)
@@ -67,7 +92,6 @@ class MusicBox {
     master.connect(ctx.destination)
 
     this.master = master
-    this.playing = true
     this.loop(master, delay)
   }
 
@@ -114,9 +138,10 @@ class MusicBox {
   }
 
   stop() {
-    if (!this.playing || !this.ctx || !this.master) return
+    this.wanted = false
     this.playing = false
     clearTimeout(this.timer)
+    if (!this.ctx || !this.master) return
     const master = this.master
     const now = this.ctx.currentTime
     master.gain.cancelScheduledValues(now)

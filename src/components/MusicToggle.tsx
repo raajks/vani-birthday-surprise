@@ -2,55 +2,59 @@ import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { musicBox } from '../lib/music'
 
-const FIRST_TOUCH_EVENTS = ['pointerdown', 'touchstart', 'keydown'] as const
+// Only these count as "user activation" for audio on phones (touchstart/pointerdown do NOT).
+const GESTURE_EVENTS = ['click', 'touchend', 'pointerup', 'keydown'] as const
 
 /**
- * Music starts as soon as the page opens. If the browser blocks autoplay
- * (most do until the visitor interacts), it starts on her very first tap/click
- * anywhere — e.g. "Open Your Surprise". The button lets her turn it off/on.
+ * Music tries to start as soon as the page opens. Browsers block sound until the
+ * visitor interacts, so it then starts on her first tap/click anywhere (e.g.
+ * "Open Your Surprise"). It keeps listening until sound is really playing.
+ * The button lets her turn it off/on; once she turns it off it stays off.
  */
 export function MusicToggle() {
   const [on, setOn] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
-  const touched = useRef(false) // set once she has used the toggle herself
+  const userChose = useRef(false)
 
   useEffect(() => {
-    let cancelled = false
-
-    const removeListeners = () => FIRST_TOUCH_EVENTS.forEach((e) => window.removeEventListener(e, onFirstTouch, true))
-    function onFirstTouch(e: Event) {
+    let done = false
+    const stopListening = () => {
+      done = true
+      GESTURE_EVENTS.forEach((e) => window.removeEventListener(e, onGesture, true))
+    }
+    const tryStart = () =>
+      musicBox.start().then((ok) => {
+        if (ok && !userChose.current) {
+          setOn(true)
+          stopListening()
+        }
+      })
+    function onGesture(e: Event) {
+      if (done || userChose.current) return stopListening()
       // a tap on the toggle itself is handled by its own click handler
       if (button.current?.contains(e.target as Node)) return
-      removeListeners()
-      if (touched.current || musicBox.playing) return
-      musicBox.start()
-      setOn(true)
+      void tryStart()
     }
 
-    FIRST_TOUCH_EVENTS.forEach((e) => window.addEventListener(e, onFirstTouch, true))
-    void musicBox.autoplay().then((started) => {
-      if (cancelled) return
-      if (started) {
-        removeListeners()
-        setOn(true)
-      }
-    })
+    GESTURE_EVENTS.forEach((e) => window.addEventListener(e, onGesture, true))
+    void tryStart() // works right away only if the browser allows autoplay
 
     return () => {
-      cancelled = true
-      removeListeners()
+      stopListening()
       musicBox.stop()
     }
   }, [])
 
   const toggle = () => {
-    touched.current = true
-    if (musicBox.playing) {
+    userChose.current = true
+    if (on) {
       musicBox.stop()
       setOn(false)
     } else {
-      musicBox.start()
       setOn(true)
+      void musicBox.start().then((ok) => {
+        if (!ok) setOn(false)
+      })
     }
   }
 
