@@ -1,0 +1,158 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --color-midnight: #0b0416;
+  --color-plum: #1b0a33;
+  --color-gold: #f5d27a;
+  --color-gold-deep: #c9962e;
+  --color-lavender: #d8c4ff;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: radial-gradient(ellipse 120% 80% at 50% 105%, #3b1466 0%, #1a0933 42%, #0b0416 78%) #0b0416;
+  color: #fff;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Royal gold lettering */
+.text-gold-gradient {
+  background: linear-gradient(180deg, #fff7dc 0%, #f5d27a 38%, #c9962e 72%, #f9e6a8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 22px rgba(245, 210, 122, 0.35));
+}
+
+.text-soft-glow {
+  text-shadow: 0 0 24px rgba(196, 163, 255, 0.45);
+}
+
+/* Primary glowing button */
+.glow-button {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 9999px;
+  padding: 0.95rem 2.1rem;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #2a1204;
+  background: linear-gradient(135deg, #fff1c1 0%, #f5d27a 35%, #d9a441 70%, #f7dd94 100%);
+  box-shadow:
+    0 0 0 1px rgba(255, 236, 179, 0.6) inset,
+    0 10px 30px rgba(201, 150, 46, 0.35),
+    0 0 50px rgba(245, 210, 122, 0.35);
+  transition: box-shadow 0.3s ease;
+}
+.glow-button:hover {
+  box-shadow:
+    0 0 0 1px rgba(255, 236, 179, 0.8) inset,
+    0 12px 36px rgba(201, 150, 46, 0.5),
+    0 0 70px rgba(245, 210, 122, 0.55);
+}
+.glow-button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.75) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: shimmer 3.2s ease-in-out infinite 1s;
+}
+@keyframes shimmer {
+  0% { transform: translateX(-120%); }
+  45%, 100% { transform: translateX(120%); }
+}
+
+/* Halo pulse ring behind the intro button */
+.pulse-ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 9999px;
+  border: 1px solid rgba(245, 210, 122, 0.55);
+  animation: pulse-ring 2.4s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes pulse-ring {
+  0% { transform: scale(1); opacity: 0.8; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+
+/* Secondary (outline) button */
+.ghost-button {
+  border-radius: 9999px;
+  padding: 0.65rem 1.4rem;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  color: var(--color-gold);
+  background: rgba(30, 12, 56, 0.45);
+  border: 1px solid rgba(245, 210, 122, 0.45);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 0 24px rgba(245, 210, 122, 0.15);
+  transition: background 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+}
+.ghost-button:hover {
+  background: rgba(245, 210, 122, 0.12);
+  border-color: rgba(245, 210, 122, 0.8);
+  box-shadow: 0 0 34px rgba(245, 210, 122, 0.3);
+}
+
+.glow-button:focus-visible,
+.ghost-button:focus-visible,
+.icon-button:focus-visible {
+  outline: 2px solid #fff3c4;
+  outline-offset: 4px;
+}
+
+/* Glassmorphism letter card */
+.glass-card {
+  background: linear-gradient(140deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.035) 55%, rgba(196, 163, 255, 0.06) 100%);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(245, 210, 122, 0.28);
+  box-shadow:
+    0 30px 80px rgba(6, 0, 20, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 0 60px rgba(139, 92, 246, 0.18);
+}
+.glass-card::-webkit-scrollbar { width: 0; }
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 9999px;
+  color: var(--color-gold);
+  background: rgba(30, 12, 56, 0.5);
+  border: 1px solid rgba(245, 210, 122, 0.35);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.vignette {
+  background: radial-gradient(ellipse 85% 75% at 50% 50%, transparent 55%, rgba(4, 0, 12, 0.75) 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow-button::after,
+  .pulse-ring {
+    animation: none;
+    display: none;
+  }
+}
